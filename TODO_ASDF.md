@@ -86,9 +86,18 @@ Worth not re-deriving:
 - **The Cube panel is sticky.** `LoadUpdate` opens it when `has fits cube` and nothing
   ever closes it, so after one cube every later load in that session still shows it -
   identical for FITS, and easy to mistake for "everything is opening as a cube".
-- **`xpaget data image x y 1 1` always reads slice 1**, for FITS as much as for ASDF. It
-  is the wrong probe for per-slice verification; `scale limits` under `scale mode minmax`
-  is a right one.
+- **Fixed 2026-12-11: `xpaget data` used to read slice 1 whatever slice was displayed**,
+  for FITS as much as for ASDF. `Base::getDataValuesCmd` (`tksao/frame/basecommand.C`)
+  walked the tiles from `currentContext->fits` (slice 1) instead of `cfits` (the displayed
+  slice), which is what `isInCFits` and the info panel use. Verified on Roman `amp33` and
+  the four `border_ref_pix_*` cubes (45,030 points each, all 15 slices, 0 wrong; before
+  the fix, ~39,000 wrong per cube) and on a plain FITS cube.
+- **Mosaic cubes: tiles after the first are missing on slices 2+ (pre-existing, open).**
+  For a two-extension MEF where each extension is a 50×50×3 cube, `mosaicimage wcs` loads
+  six images. On slice 1 both tiles render and read correctly. On slices 2 and 3 the second
+  tile is not drawn, and the info panel and `xpaget data` return blank there. The
+  slice-to-mosaic links set by `Context::loadFinishMosaic` look right, so the cause is
+  probably in the per-slice coordinate setup of the later tiles. Not investigated further.
 - **Windows found one portability bug the other two platforms cannot.**
   `include/bzlib.h` includes `<windows.h>` under `_WIN32`, whose `rpcndr.h` typedefs
   `byte` and then uses a bare `byte` in `wtypesbase.h`/`objidl.h`/`oaidl.h` and more.
